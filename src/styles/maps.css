@@ -59,6 +59,7 @@
 .bw-pill-btn:hover { background: var(--surface-2); }
 
 /* Visible focus everywhere on this page */
+.bw-maps :is(h2, h3)[tabindex="-1"]:focus-visible { box-shadow: none; }
 .bw-maps :is(button, input, textarea, [tabindex]):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
@@ -192,4 +193,122 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bw-maps *, .bw-maps *::before, .bw-maps *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Side panel / bottom sheet ---------- */
+@keyframes bwPanelIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes bwSheetIn { from { transform: translateY(100%); } to { transform: none; } }
+
+.bw-panel {
+  --tone: oklch(70% 0.06 230);
+  position: relative;
+  background: var(--card);
+  border-radius: var(--card-radius);
+  border-top: 4px solid var(--tone);
+  box-shadow: 0 12px 34px oklch(30% 0.02 280 / 0.12);
+  padding: 18px 18px 20px;
+  animation: bwPanelIn .3s ease both;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  position: sticky;
+  top: 86px;
+}
+.bw-panel[data-tone="ai"] { --tone: oklch(72% 0.09 295); }
+.bw-panel[data-tone="strategy"] { --tone: oklch(70% 0.08 150); }
+.bw-panel__handle { display: none; }
+.bw-panel__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.bw-panel__eyebrow {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: oklch(38% 0.04 250);
+  padding-top: 4px;
+}
+.bw-panel[data-tone="ai"] .bw-panel__eyebrow { color: oklch(38% 0.09 295); }
+.bw-panel[data-tone="strategy"] .bw-panel__eyebrow { color: oklch(36% 0.07 150); }
+.bw-panel__close {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; border: none;
+  background: oklch(93% 0.008 90); color: var(--text); font-size: 1.1rem; line-height: 1; cursor: pointer;
+}
+.bw-panel__title { margin: 4px 0 0; font-size: 1.3rem; font-weight: 700; outline: none; }
+.bw-panel[data-tone="strategy"] .bw-panel__title { color: oklch(30% 0.06 150); }
+.bw-panel__subtitle { font-size: 0.75rem; color: var(--maps-muted); margin-top: 2px; }
+.bw-panel__body { margin-top: 14px; }
+.bw-panel__label { font-size: 0.8125rem; font-weight: 600; color: var(--text); }
+.bw-panel__textarea { width: 100%; font-size: 0.875rem; padding: 10px 12px; }
+.bw-panel__note { margin: 0; font-size: 0.72rem; color: var(--maps-muted); line-height: 1.45; }
+.bw-panel__ai { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding-top: 14px; }
+
+.bw-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.bw-dot[data-cat="recorded"] { background: oklch(65% 0.07 230); }
+.bw-dot[data-cat="ai"] { background: oklch(65% 0.1 295); }
+.bw-dot[data-cat="strategy"] { background: oklch(62% 0.09 150); }
+
+.bw-stack { display: flex; flex-direction: column; gap: 12px; }
+.bw-stack--tight { gap: 8px; }
+.bw-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.bw-quote { margin: 0; }
+.bw-quote__text {
+  margin: 0; padding: 12px 14px;
+  background: oklch(95% 0.02 230); border-left: 3px solid oklch(70% 0.06 230); border-radius: 12px;
+  font-size: 0.9375rem; line-height: 1.5;
+}
+.bw-quote__meta { display: block; margin-top: 4px; font-size: 0.7rem; color: var(--maps-muted); }
+.bw-addition { background: oklch(97% 0.008 230); border-radius: 12px; padding: 10px 14px; }
+.bw-addition p { margin: 0; font-size: 0.875rem; }
+.bw-empty-node {
+  margin: 0; padding: 14px; border-radius: 12px; border: 1.5px dashed var(--border-strong);
+  font-size: 0.875rem; color: var(--maps-muted); text-align: center;
+}
+.bw-history { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bw-history li { background: oklch(96% 0.006 90); border-radius: 10px; padding: 8px 12px; }
+.bw-history p { margin: 0; font-size: 0.8125rem; color: var(--text-secondary); }
+
+.bw-disclosure {
+  border: none; background: none; padding: 4px 0; cursor: pointer;
+  font-size: 0.8125rem; font-weight: 600; color: var(--text); display: inline-flex; gap: 6px; align-items: center;
+}
+
+/* Small buttons used in panels and list cards */
+.bw-btn {
+  border: 1.5px solid var(--border-strong);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 7px 13px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bw-btn:hover { background: var(--surface-2); }
+.bw-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.bw-btn--primary { background: var(--maps-accent); border-color: var(--maps-accent); color: white; }
+.bw-btn--primary:hover:not(:disabled) { background: var(--maps-accent-hover); }
+.bw-btn--sage { background: var(--maps-sage-strong); border-color: var(--maps-sage-strong); color: white; }
+.bw-btn--sage:hover:not(:disabled) { background: oklch(40% 0.07 150); }
+.bw-btn--ai { background: var(--maps-accent-soft); border-color: oklch(85% 0.05 295); color: oklch(30% 0.09 295); }
+.bw-btn--ai:hover:not(:disabled) { background: oklch(92% 0.04 295); }
+.bw-btn--block { width: 100%; padding: 10px; }
+.bw-btn--text { border-color: transparent; background: transparent; color: var(--text-secondary); }
+.bw-btn--link { border: none; background: none; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; color: oklch(35% 0.09 295); font-weight: 600; }
+
+@media (max-width: 759px) {
+  .bw-panel {
+    position: fixed;
+    left: 0; right: 0; bottom: 0; top: auto;
+    z-index: 45;
+    max-height: 62vh;
+    border-radius: 22px 22px 0 0;
+    padding-top: 6px;
+    box-shadow: 0 -10px 30px oklch(30% 0.02 280 / 0.18);
+    animation: bwSheetIn .3s ease both;
+  }
+  .bw-panel__handle {
+    display: block; width: 44px; height: 5px; border-radius: 999px; margin: 4px auto 10px;
+    background: oklch(85% 0.01 90); touch-action: none; cursor: grab;
+    /* larger hit area for the swipe */
+    box-shadow: 0 0 0 14px transparent;
+  }
+  /* Leave room so the page can scroll above the sheet */
+  .bw-maps__stage[data-panel="true"] { padding-bottom: 50vh; }
 }

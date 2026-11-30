@@ -8,6 +8,13 @@ import type { Journey, PastView } from '../../types';
 import ConstellationCanvas from './ConstellationCanvas';
 import Legend from './Legend';
 import NodeChips from './NodeChips';
+import RecordedPanel from './RecordedPanel';
+import { features } from '../../config/features';
+
+/** Which AI topic a recorded node leads into. */
+export const TOPIC_FOR_KEY: Record<RecordedKey, ReflectionTopic> = {
+  situation: 'help', people: 'support', feelings: 'feelings', body: 'feelings', reflection: 'help',
+};
 
 export type Selection =
   | { kind: 'recorded'; key: RecordedKey }
@@ -113,12 +120,36 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
     return () => document.removeEventListener('keydown', onKey);
   }, [pastView, selection, expanded, closePanel, collapse]);
 
+  // On phones the panel is a bottom sheet: keep the canvas (and the selected star) in view above it.
+  useEffect(() => {
+    if (!selection || !window.matchMedia?.('(max-width: 759px)').matches) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelector('.bw-sky')?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  }, [selection]);
+
   // If the expanded episode disappears (e.g. deleted elsewhere), return to the overview.
   useEffect(() => {
     if (expandedId && !expanded) { setExpandedId(null); setSelection(null); }
   }, [expandedId, expanded]);
 
-  const panel: ReactNode = null;
+  const { dispatch } = store;
+  let panel: ReactNode = null;
+  if (pastView === 'constellation' && selection) {
+    if (expanded && selection.kind === 'recorded') {
+      const key = selection.key;
+      panel = (
+        <RecordedPanel
+          episode={expanded}
+          recordedKey={key}
+          aiEnabled={features.ai}
+          onEdit={(text, at) => dispatch({ type: 'editRecorded', episodeId: expanded.id, key, text, at })}
+          onAddDetail={(text, at) => dispatch({ type: 'addDetail', episodeId: expanded.id, key, text, at })}
+          onExploreWithAi={() => openSelection({ kind: 'ai', topic: TOPIC_FOR_KEY[key], seed: key })}
+          onClose={closePanel}
+        />
+      );
+    }
+  }
 
   return (
     <div className="bw-screen bw-maps">
