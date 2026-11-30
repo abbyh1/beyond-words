@@ -35,7 +35,8 @@ export type ReflectionTopic = 'feelings' | 'help' | 'support';
 export interface ReflectionEntry {
   question: string;
   answer: string;
-  aiGenerated: true;
+  /** True when the question came from the model; false for the local prepared bank. */
+  aiGenerated: boolean;
 }
 
 export interface SavedReflection {
