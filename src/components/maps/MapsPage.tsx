@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useEpisodeStore } from '../../maps/store';
 import { episodeNodeId, shortDate } from '../../maps/format';
-import type { RecordedKey, ReflectionTopic, Strategy } from '../../maps/model';
+import type { Episode, RecordedKey, ReflectionTopic, Strategy } from '../../maps/model';
 import type { Journey, PastView } from '../../types';
 import ConstellationCanvas from './ConstellationCanvas';
 import Legend from './Legend';
@@ -16,6 +16,9 @@ import SidePanel from './SidePanel';
 import { logEvent } from '../../maps/logging';
 import { TOPIC_LABEL } from '../../maps/categories';
 import { features } from '../../config/features';
+import { detectConnections } from '../../maps/connections';
+import ConnectionPanel from './ConnectionPanel';
+import ResearchConsent from './ResearchConsent';
 
 /** Which AI topic a recorded node leads into. */
 export const TOPIC_FOR_KEY: Record<RecordedKey, ReflectionTopic> = {
@@ -156,9 +159,44 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
     });
   }, [dispatch]);
 
+  // Screen 6 (flagged): suggest at most one possible connection at a time, from the person's own words.
+  useEffect(() => {
+    if (!features.connections) return;
+    detectConnections(episodes, store.state.connections).forEach((connection) => dispatch({ type: 'suggestConnection', connection }));
+  }, [episodes, store.state.connections, dispatch]);
+
+  const visibleConnections = features.connections
+    ? store.state.connections.filter((c) => c.status !== 'dismissed' && c.episodeIds.every((id) => episodes.some((e) => e.id === id)))
+    : [];
+  const openConnection = selection?.kind === 'connection' && !expanded
+    ? visibleConnections.find((c) => c.id === selection.id) ?? null
+    : null;
+
   let panel: ReactNode = null;
   if (pastView === 'constellation' && selection) {
-    if (expanded && selection.kind === 'recorded') {
+    if (openConnection) {
+      const pair = openConnection.episodeIds.map((id) => episodes.find((e) => e.id === id)!) as [Episode, Episode];
+      const connectionId = openConnection.id;
+      panel = (
+        <ConnectionPanel
+          connection={openConnection}
+          episodes={pair}
+          aiEnabled={features.ai}
+          onConfirm={() => dispatch({ type: 'setConnectionStatus', connectionId, status: 'confirmed' })}
+          onInterpretation={(text) => dispatch({ type: 'setConnectionInterpretation', connectionId, text })}
+          onExplore={() => {
+            setExpandedId(pair[0].id);
+            setSelection({ kind: 'ai', topic: 'feelings' });
+          }}
+          onDismiss={() => {
+            dispatch({ type: 'setConnectionStatus', connectionId, status: 'dismissed' });
+            setSelection(null);
+            pendingFocus.current = episodeNodeId(pair[0].id);
+          }}
+          onClose={closePanel}
+        />
+      );
+    } else if (expanded && selection.kind === 'recorded') {
       const key = selection.key;
       panel = (
         <RecordedPanel
@@ -298,7 +336,8 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
                     episodes={episodes}
                     expanded={expanded}
                     selectedId={selectedId}
-                    connections={[]}
+                    connections={visibleConnections}
+                    highlightedEpisodes={openConnection ? openConnection.episodeIds : []}
                     onOpenEpisode={openEpisode}
                     onSelectNode={onSelectNode}
                     onOpenConnection={(id, t) => openSelection({ kind: 'connection', id }, t)}
@@ -321,6 +360,7 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
           + New Episode
         </button>
       </div>
+      {features.researchLogging && <ResearchConsent />}
       {undo && <UndoToast key={undo.message} message={undo.message} onUndo={undo.run} onDone={clearUndo} />}
     </div>
   );

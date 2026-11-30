@@ -154,7 +154,7 @@ export default function ConstellationCanvas(props: ConstellationCanvasProps) {
                 data-focus-id={id}
                 aria-pressed={selectedId === id}
                 style={{ left: m.x - r, top: m.y - r, width: r * 2, height: r * 2 }}
-                aria-label={`Possible connection between ${names[0]} and ${names[1]} — AI-suggested, optional`}
+                aria-label={`Possible connection between ${names[0]} and ${names[1]} — suggested, optional`}
                 onClick={(e) => onOpenConnection(c.id, e.currentTarget)}
               >
                 <span aria-hidden="true">✦</span>
