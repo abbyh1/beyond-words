@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { STEP_META } from '../../data/content';
-import { stepFilledFlags } from '../../utils/draft';
 import { useEpisodeStore } from '../../maps/store';
 import { episodeNodeId, shortDate } from '../../maps/format';
 import type { RecordedKey, ReflectionTopic, Strategy } from '../../maps/model';
@@ -13,6 +11,7 @@ import ReflectionPanel from './ReflectionPanel';
 import SavedReflectionPanel from './SavedReflectionPanel';
 import StrategiesPanel from './StrategiesPanel';
 import UndoToast from './UndoToast';
+import EpisodeListView from './EpisodeListView';
 import SidePanel from './SidePanel';
 import { logEvent } from '../../maps/logging';
 import { TOPIC_LABEL } from '../../maps/categories';
@@ -261,31 +260,17 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
         </div>
 
         {pastView === 'list' && (
-          pastJourneys.length > 0 ? (
-            <div className="bw-past-list">
-              {pastJourneys.map((journey) => {
-                const filled = stepFilledFlags(journey);
-                const subtitle = new Date(journey.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-                  + (journey.painMetaphor ? ` · ${journey.painMetaphor}` : '');
-                return (
-                  <div key={journey.id} className="bw-past-card">
-                    <div className="bw-past-card__row">
-                      <div className="bw-past-card__title">{journey.title || 'Untitled episode'}</div>
-                      <div className="bw-past-card__badge">Complete</div>
-                    </div>
-                    <div className="bw-past-card__subtitle">{subtitle}</div>
-                    <div className="bw-past-card__nodes">
-                      {STEP_META.map((item, index) => (
-                        <div key={item.key} className="bw-node bw-node--mini" data-shape={item.shape} data-filled={filled[index]} style={{ '--size': '10px', '--hue': item.hue }} />
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="bw-empty-state">Your saved journeys will appear here once you complete one.</div>
-          )
+          <EpisodeListView
+            episodes={episodes}
+            aiEnabled={features.ai}
+            onOpenInConstellation={(id) => { onSetConstellation(); openEpisode(id); }}
+            onReflectWithAi={(id) => {
+              onSetConstellation();
+              setExpandedId(id);
+              triggerRef.current = null;
+              setSelection({ kind: 'ai', topic: 'feelings' });
+            }}
+          />
         )}
 
         {pastView === 'constellation' && (

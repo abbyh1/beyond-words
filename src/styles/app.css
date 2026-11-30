@@ -770,27 +770,6 @@ a:hover { color: oklch(45% 0.09 230); }
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
-.bw-past-list { display: flex; flex-direction: column; gap: 10px; }
-.bw-past-card {
-  background: var(--surface);
-  border-radius: 18px;
-  padding: 15px 16px;
-  box-shadow: 0 3px 12px oklch(50% 0.02 280 / 0.05);
-}
-.bw-past-card__row { display: flex; justify-content: space-between; align-items: flex-start; }
-.bw-past-card__title { font-weight: 600; font-size: 0.9688rem; }
-.bw-past-card__subtitle { font-size: 0.7812rem; color: var(--text-muted); margin-top: 2px; }
-.bw-past-card__badge {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: oklch(90% 0.06 165);
-  color: oklch(30% 0.08 165);
-  white-space: nowrap;
-}
-.bw-past-card__nodes { display: flex; gap: 6px; margin-top: 10px; }
-
 .bw-empty-state {
   text-align: center;
   padding: 50px 20px;
