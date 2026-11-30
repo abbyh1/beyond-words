@@ -39,7 +39,25 @@ export const METAPHORS: Option[] = [
   { key: 'signal', label: 'Signal', desc: 'It felt like a cue helping me understand my body’s needs.' },
 ];
 
-export const PLACES = ['Home', 'Work', 'Public space', 'Clinic', 'Traveling'];
+/**
+ * The quality each built-in metaphor describes, taken from its description above.
+ * Used only to phrase open questions; custom metaphors have no entry.
+ */
+export const METAPHOR_QUALITY: Record<string, string> = {
+  shadow: 'something always there',
+  storm: 'unpredictability',
+  cage: 'restriction',
+  companion: 'a constant presence',
+  battle: 'fighting something strong',
+  weight: 'heaviness',
+  fog: 'cloudiness',
+  fire: 'burning',
+  thief: 'something being taken',
+  teacher: 'being guided to your limits',
+  signal: 'a cue from your body',
+};
+
+export const PLACES =['Home', 'Work', 'Public space', 'Clinic', 'Traveling'];
 export const PEOPLE = ['Alone', 'Partner', 'Family / loved ones', 'Friends', 'Coworkers'];
 
 export const LENS_METAPHORS: Option[] = [
