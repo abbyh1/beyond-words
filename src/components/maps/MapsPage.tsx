@@ -9,6 +9,11 @@ import ConstellationCanvas from './ConstellationCanvas';
 import Legend from './Legend';
 import NodeChips from './NodeChips';
 import RecordedPanel from './RecordedPanel';
+import ReflectionPanel from './ReflectionPanel';
+import SavedReflectionPanel from './SavedReflectionPanel';
+import SidePanel from './SidePanel';
+import { logEvent } from '../../maps/logging';
+import { TOPIC_LABEL } from '../../maps/categories';
 import { features } from '../../config/features';
 
 /** Which AI topic a recorded node leads into. */
@@ -18,7 +23,7 @@ export const TOPIC_FOR_KEY: Record<RecordedKey, ReflectionTopic> = {
 
 export type Selection =
   | { kind: 'recorded'; key: RecordedKey }
-  | { kind: 'ai'; topic: ReflectionTopic; seed?: RecordedKey }
+  | { kind: 'ai'; topic: ReflectionTopic; seed?: RecordedKey; continueFrom?: string }
   | { kind: 'reflection'; id: string }
   | { kind: 'strategies' }
   | { kind: 'connection'; id: string };
@@ -92,7 +97,12 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
 
   const closePanel = useCallback(() => {
     const trigger = triggerRef.current;
-    const fallback = selectionNodeId(selection);
+    let fallback = selectionNodeId(selection);
+    // A saved reflection may have no star (hidden or removed): return to its AI node instead.
+    if (selection?.kind === 'reflection' && fallback && !document.querySelector(`[data-focus-id="${CSS.escape(fallback)}"]`)) {
+      const r = expanded?.savedReflections.find((x) => x.id === selection.id);
+      fallback = r ? `ai-${r.topic}` : null;
+    }
     setSelection(null);
     if (trigger && document.contains(trigger)) {
       // Focus after the panel unmounts so the trigger keeps focus.
@@ -100,7 +110,7 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
     } else if (fallback) {
       pendingFocus.current = fallback;
     }
-  }, [selection]);
+  }, [selection, expanded]);
 
   const onSelectNode = useCallback((nodeId: string, trigger: HTMLElement) => {
     if (selectedId === nodeId) { closePanel(); return; }
@@ -148,6 +158,63 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
           onClose={closePanel}
         />
       );
+    } else if (expanded && selection.kind === 'ai' && !features.ai) {
+      panel = (
+        <SidePanel
+          panelKey="ai-off"
+          tone="ai"
+          eyebrow={<><span aria-hidden="true">✦</span> AI-assisted reflection</>}
+          title={TOPIC_LABEL[selection.topic].panel}
+          onClose={closePanel}
+        >
+          <p className="bw-panel__note">AI exploration is turned off in this version. Your recorded experiences and strategies are all still here.</p>
+        </SidePanel>
+      );
+    } else if (expanded && selection.kind === 'ai') {
+      const continueFrom = selection.continueFrom
+        ? expanded.savedReflections.find((r) => r.id === selection.continueFrom)
+        : undefined;
+      panel = (
+        <ReflectionPanel
+          key={`${selection.topic}:${continueFrom?.id ?? ''}`}
+          episode={expanded}
+          topic={selection.topic}
+          seed={selection.seed}
+          continueFrom={continueFrom}
+          dismissedQuestions={store.state.dismissed.questions}
+          onDismissQuestion={(text) => dispatch({ type: 'dismissQuestion', text })}
+          onSave={(reflection, isUpdate) => {
+            if (isUpdate) {
+              dispatch({ type: 'updateReflection', episodeId: expanded.id, reflectionId: reflection.id, entries: reflection.entries, showAsStar: reflection.showAsStar });
+            } else {
+              dispatch({ type: 'saveReflection', episodeId: expanded.id, reflection });
+            }
+            // Show what was saved, in the user's own words.
+            openSelection({ kind: 'reflection', id: reflection.id });
+          }}
+          onClose={closePanel}
+        />
+      );
+    } else if (expanded && selection.kind === 'reflection') {
+      const reflection = expanded.savedReflections.find((r) => r.id === selection.id);
+      if (reflection) {
+        panel = (
+          <SavedReflectionPanel
+            reflection={reflection}
+            aiEnabled={features.ai}
+            onKeepReflecting={() => openSelection({ kind: 'ai', topic: reflection.topic, continueFrom: reflection.id })}
+            onUpdate={(entries) => dispatch({ type: 'updateReflection', episodeId: expanded.id, reflectionId: reflection.id, entries })}
+            onToggleStar={(show) => dispatch({ type: 'updateReflection', episodeId: expanded.id, reflectionId: reflection.id, showAsStar: show })}
+            onRemove={() => {
+              dispatch({ type: 'removeReflection', episodeId: expanded.id, reflectionId: reflection.id });
+              logEvent('reflection_removed', { episodeId: expanded.id, topic: reflection.topic });
+              setSelection(null);
+              pendingFocus.current = `ai-${reflection.topic}`;
+            }}
+            onClose={closePanel}
+          />
+        );
+      }
     }
   }
 
