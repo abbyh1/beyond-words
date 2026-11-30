@@ -1,0 +1,213 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { STEP_META } from '../../data/content';
+import { stepFilledFlags } from '../../utils/draft';
+import { useEpisodeStore } from '../../maps/store';
+import { episodeNodeId, shortDate } from '../../maps/format';
+import type { RecordedKey, ReflectionTopic } from '../../maps/model';
+import type { Journey, PastView } from '../../types';
+import ConstellationCanvas from './ConstellationCanvas';
+import Legend from './Legend';
+import NodeChips from './NodeChips';
+
+export type Selection =
+  | { kind: 'recorded'; key: RecordedKey }
+  | { kind: 'ai'; topic: ReflectionTopic; seed?: RecordedKey }
+  | { kind: 'reflection'; id: string }
+  | { kind: 'strategies' }
+  | { kind: 'connection'; id: string };
+
+export function selectionNodeId(sel: Selection | null): string | null {
+  if (!sel) return null;
+  switch (sel.kind) {
+    case 'recorded': return sel.key;
+    case 'ai': return `ai-${sel.topic}`;
+    case 'reflection': return `ref:${sel.id}`;
+    case 'strategies': return 'strategies';
+    case 'connection': return `conn:${sel.id}`;
+    default: return null;
+  }
+}
+
+function selectionFromNodeId(nodeId: string): Selection | null {
+  if (nodeId.startsWith('ref:')) return { kind: 'reflection', id: nodeId.slice(4) };
+  if (nodeId.startsWith('ai-')) return { kind: 'ai', topic: nodeId.slice(3) as ReflectionTopic };
+  if (nodeId === 'strategies') return { kind: 'strategies' };
+  if (['situation', 'people', 'feelings', 'body', 'reflection'].includes(nodeId)) return { kind: 'recorded', key: nodeId as RecordedKey };
+  return null;
+}
+
+interface MapsPageProps {
+  pastJourneys: Journey[];
+  pastView: PastView;
+  onSetList: () => void;
+  onSetConstellation: () => void;
+  onBack: () => void;
+  onStartNew: () => void;
+}
+
+export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConstellation, onBack, onStartNew }: MapsPageProps) {
+  const store = useEpisodeStore(pastJourneys);
+  const { episodes } = store;
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const pendingFocus = useRef<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  const expanded = episodes.find((e) => e.id === expandedId) ?? null;
+  const selectedId = selectionNodeId(selection);
+
+  // Move focus after the DOM has updated (e.g. back to a star after collapsing).
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (!target) return;
+    pendingFocus.current = null;
+    if (target === '#heading') headingRef.current?.focus();
+    else document.querySelector<HTMLElement>(`[data-focus-id="${CSS.escape(target)}"]`)?.focus();
+  });
+
+  const openEpisode = useCallback((id: string) => {
+    setExpandedId(id);
+    setSelection(null);
+    pendingFocus.current = '#heading';
+  }, []);
+
+  const collapse = useCallback(() => {
+    if (expandedId) pendingFocus.current = episodeNodeId(expandedId);
+    setSelection(null);
+    setExpandedId(null);
+  }, [expandedId]);
+
+  const openSelection = useCallback((sel: Selection, trigger?: HTMLElement | null) => {
+    if (trigger) triggerRef.current = trigger;
+    setSelection(sel);
+  }, []);
+
+  const closePanel = useCallback(() => {
+    const trigger = triggerRef.current;
+    const fallback = selectionNodeId(selection);
+    setSelection(null);
+    if (trigger && document.contains(trigger)) {
+      // Focus after the panel unmounts so the trigger keeps focus.
+      requestAnimationFrame(() => trigger.focus());
+    } else if (fallback) {
+      pendingFocus.current = fallback;
+    }
+  }, [selection]);
+
+  const onSelectNode = useCallback((nodeId: string, trigger: HTMLElement) => {
+    if (selectedId === nodeId) { closePanel(); return; }
+    const sel = selectionFromNodeId(nodeId);
+    if (sel) openSelection(sel, trigger);
+  }, [selectedId, closePanel, openSelection]);
+
+  // Escape closes the panel first, then collapses the episode.
+  // Panels call preventDefault on Escape when they handle it themselves (e.g. cancelling an edit).
+  useEffect(() => {
+    if (pastView !== 'constellation') return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (selection) { e.preventDefault(); closePanel(); } else if (expanded) { e.preventDefault(); collapse(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [pastView, selection, expanded, closePanel, collapse]);
+
+  // If the expanded episode disappears (e.g. deleted elsewhere), return to the overview.
+  useEffect(() => {
+    if (expandedId && !expanded) { setExpandedId(null); setSelection(null); }
+  }, [expandedId, expanded]);
+
+  const panel: ReactNode = null;
+
+  return (
+    <div className="bw-screen bw-maps">
+      <div className="bw-header-row" style={{ padding: '20px 0 4px' }}>
+        <button type="button" className="bw-back-btn" onClick={onBack} aria-label="Back to home">←</button>
+        <h1 className="bw-maps__h1 bw-header-row__title--strong bw-quicksand">My Pain Episode Maps</h1>
+      </div>
+      <div className="bw-screen--body" style={{ padding: '14px 0 32px', gap: 18 }}>
+        <div className="bw-tab-row" role="group" aria-label="View">
+          <button type="button" className="bw-tab" data-active={pastView === 'list'} aria-pressed={pastView === 'list'} onClick={onSetList}>List</button>
+          <button type="button" className="bw-tab" data-active={pastView === 'constellation'} aria-pressed={pastView === 'constellation'} onClick={onSetConstellation}>Constellation</button>
+        </div>
+
+        {pastView === 'list' && (
+          pastJourneys.length > 0 ? (
+            <div className="bw-past-list">
+              {pastJourneys.map((journey) => {
+                const filled = stepFilledFlags(journey);
+                const subtitle = new Date(journey.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                  + (journey.painMetaphor ? ` · ${journey.painMetaphor}` : '');
+                return (
+                  <div key={journey.id} className="bw-past-card">
+                    <div className="bw-past-card__row">
+                      <div className="bw-past-card__title">{journey.title || 'Untitled episode'}</div>
+                      <div className="bw-past-card__badge">Complete</div>
+                    </div>
+                    <div className="bw-past-card__subtitle">{subtitle}</div>
+                    <div className="bw-past-card__nodes">
+                      {STEP_META.map((item, index) => (
+                        <div key={item.key} className="bw-node bw-node--mini" data-shape={item.shape} data-filled={filled[index]} style={{ '--size': '10px', '--hue': item.hue }} />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="bw-empty-state">Your saved journeys will appear here once you complete one.</div>
+          )
+        )}
+
+        {pastView === 'constellation' && (
+          episodes.length === 0 ? (
+            <div className="bw-empty-state">Your constellation will appear here once you save an episode.</div>
+          ) : (
+            <>
+              <div className="bw-maps__head">
+                <div>
+                  <h2 className="bw-maps__h2 bw-quicksand" ref={headingRef} tabIndex={-1}>
+                    {expanded ? `${expanded.metaphor} · ${shortDate(expanded.createdAt)}` : 'Your constellation'}
+                  </h2>
+                  <p className="bw-maps__sub">
+                    {expanded ? expanded.title : 'Each star is an episode you mapped. Open one to explore it.'}
+                  </p>
+                </div>
+                {expanded && (
+                  <button type="button" className="bw-pill-btn" onClick={collapse}>Collapse {expanded.metaphor}</button>
+                )}
+              </div>
+
+              <div className="bw-maps__stage" data-panel={!!panel}>
+                <div className="bw-maps__canvas-col">
+                  <ConstellationCanvas
+                    episodes={episodes}
+                    expanded={expanded}
+                    selectedId={selectedId}
+                    connections={[]}
+                    onOpenEpisode={openEpisode}
+                    onSelectNode={onSelectNode}
+                    onOpenConnection={(id, t) => openSelection({ kind: 'connection', id }, t)}
+                    onCollapse={collapse}
+                  />
+                  {expanded && (
+                    <>
+                      <Legend />
+                      <NodeChips episode={expanded} selectedId={selectedId} onSelect={onSelectNode} />
+                    </>
+                  )}
+                </div>
+                {panel}
+              </div>
+            </>
+          )
+        )}
+
+        <button type="button" className="bw-btn-primary bw-maps__new bw-quicksand" onClick={onStartNew}>
+          + New Episode
+        </button>
+      </div>
+    </div>
+  );
+}
