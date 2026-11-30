@@ -1,0 +1,38 @@
+/* ==========================================================================
+   My Pain Episode Maps — constellation, panels and list view.
+   Tokens are scoped to .bw-maps so the rest of the app is unchanged.
+   ========================================================================== */
+
+.bw-maps {
+  /* Primary accent for this page */
+  --maps-accent: #7C5CD6;
+  --maps-accent-hover: #6A4BC4;
+  --maps-accent-soft: oklch(95% 0.03 295);
+  --maps-sage-strong: oklch(45% 0.07 150);
+
+  /* Node categories (one map; labels always accompany colour) */
+  --cat-metaphor-bg: oklch(60% 0.055 205);
+  --cat-metaphor-fg: white;
+  --cat-recorded-bg: oklch(80% 0.045 230);
+  --cat-recorded-fg: oklch(25% 0.035 245);
+  --cat-ai-bg: oklch(81% 0.065 295);
+  --cat-ai-fg: oklch(27% 0.07 295);
+  --cat-strategy-bg: oklch(83% 0.06 150);
+  --cat-strategy-fg: oklch(26% 0.05 150);
+  --cat-overview-bg: oklch(72% 0.07 285);
+
+  /* Canvas */
+  --sky-from: oklch(31% 0.045 275);
+  --sky-to: oklch(24% 0.035 275);
+  --sky-line: oklch(85% 0.02 275 / 0.45);
+  --sky-line-ai: oklch(88% 0.05 295 / 0.75);
+  --sky-text: oklch(88% 0.015 275);
+
+  /* Card surfaces */
+  --card: oklch(99% 0.004 90);
+  --card-radius: 20px;
+  /* Darker than --text-muted so small labels pass 4.5:1 on cards */
+  --maps-muted: oklch(47% 0.015 280);
+
+  --focus-ring: 0 0 0 3px oklch(99% 0 0), 0 0 0 6px var(--maps-accent);
+}
