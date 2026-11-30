@@ -3,7 +3,7 @@ import { STEP_META } from '../../data/content';
 import { stepFilledFlags } from '../../utils/draft';
 import { useEpisodeStore } from '../../maps/store';
 import { episodeNodeId, shortDate } from '../../maps/format';
-import type { RecordedKey, ReflectionTopic } from '../../maps/model';
+import type { RecordedKey, ReflectionTopic, Strategy } from '../../maps/model';
 import type { Journey, PastView } from '../../types';
 import ConstellationCanvas from './ConstellationCanvas';
 import Legend from './Legend';
@@ -11,6 +11,8 @@ import NodeChips from './NodeChips';
 import RecordedPanel from './RecordedPanel';
 import ReflectionPanel from './ReflectionPanel';
 import SavedReflectionPanel from './SavedReflectionPanel';
+import StrategiesPanel from './StrategiesPanel';
+import UndoToast from './UndoToast';
 import SidePanel from './SidePanel';
 import { logEvent } from '../../maps/logging';
 import { TOPIC_LABEL } from '../../maps/categories';
@@ -62,6 +64,8 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
   const { episodes } = store;
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [undo, setUndo] = useState<{ message: string; run: () => void } | null>(null);
+  const clearUndo = useCallback(() => setUndo(null), []);
   const triggerRef = useRef<HTMLElement | null>(null);
   const pendingFocus = useRef<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -143,6 +147,16 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
   }, [expandedId, expanded]);
 
   const { dispatch } = store;
+
+  /** Remove a strategy with an undo toast (shared by the panel and the list view). */
+  const removeStrategy = useCallback((episodeId: string, strategy: Strategy, index: number) => {
+    dispatch({ type: 'removeStrategy', episodeId, strategyId: strategy.id });
+    setUndo({
+      message: `Removed “${strategy.text}”`,
+      run: () => dispatch({ type: 'restoreStrategy', episodeId, strategy, index }),
+    });
+  }, [dispatch]);
+
   let panel: ReactNode = null;
   if (pastView === 'constellation' && selection) {
     if (expanded && selection.kind === 'recorded') {
@@ -215,6 +229,22 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
           />
         );
       }
+    } else if (expanded && selection.kind === 'strategies') {
+      const episodeId = expanded.id;
+      panel = (
+        <StrategiesPanel
+          episode={expanded}
+          aiEnabled={features.ai}
+          dismissedIdeas={store.state.dismissed.ideas}
+          onAdd={(text) => store.addStrategy(episodeId, text)}
+          onEdit={(strategyId, text) => dispatch({ type: 'editStrategy', episodeId, strategyId, text })}
+          onRemove={(strategy, index) => removeStrategy(episodeId, strategy, index)}
+          onHelpful={(strategyId, value) => dispatch({ type: 'setHelpful', episodeId, strategyId, value })}
+          onSaveIdea={(text) => store.saveAiIdea(episodeId, text)}
+          onDismissIdea={(text) => dispatch({ type: 'dismissIdea', text })}
+          onClose={closePanel}
+        />
+      );
     }
   }
 
@@ -306,6 +336,7 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
           + New Episode
         </button>
       </div>
+      {undo && <UndoToast key={undo.message} message={undo.message} onUndo={undo.run} onDone={clearUndo} />}
     </div>
   );
 }
