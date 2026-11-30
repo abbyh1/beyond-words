@@ -59,6 +59,9 @@ async function post(body: ReflectRequest): Promise<unknown> {
   }
 }
 
+/** The server runs the same crisis check and answers { crisis: true }. */
+const isCrisis = (raw: unknown) => !!raw && typeof raw === 'object' && (raw as { crisis?: unknown }).crisis === true;
+
 function userText(req: ReflectRequest): string[] {
   return [...req.recordedExcerpts.map((e) => e.text), ...req.thread.map((t) => t.answer)];
 }
@@ -72,6 +75,7 @@ export async function askQuestion(req: ReflectRequest, opts: { avoidAngle?: stri
   if (endpoint()) {
     try {
       const raw = await post(req);
+      if (isCrisis(raw)) return { kind: 'crisis' };
       const checked = parseQuestionResponse(raw, req.metaphor);
       if (checked.ok && !exclude.some((q) => q.toLowerCase() === checked.value.toLowerCase())) {
         return { kind: 'question', id: questionId(checked.value), text: checked.value, source: 'ai' };
@@ -94,6 +98,7 @@ export async function askIdeas(req: ReflectRequest, exclude: string[]): Promise<
   if (endpoint()) {
     try {
       const raw = await post(req);
+      if (isCrisis(raw)) return { kind: 'crisis' };
       const checked = parseIdeasResponse(raw, req.metaphor);
       if (checked.ok) {
         const ideas = checked.value.filter((i) => !skip.includes(i.toLowerCase())).slice(0, 2);

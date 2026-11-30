@@ -1,0 +1,12 @@
+# Cloudflare Worker for POST /api/reflect. See README → "AI endpoint".
+name = "beyond-words-reflect"
+main = "server/worker.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Comma-separated origins allowed to call the endpoint (your GitHub Pages origin).
+ALLOWED_ORIGINS = "https://YOUR-USERNAME.github.io"
+# REFLECT_MODEL = "claude-opus-5-5"
+
+# Secret (not in this file): npx wrangler secret put ANTHROPIC_API_KEY
