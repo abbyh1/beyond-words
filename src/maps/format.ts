@@ -16,3 +16,6 @@ export function dust(count: number, seed = 7) {
   };
   return Array.from({ length: count }, () => ({ x: rand() * 100, y: rand() * 100, r: 0.6 + rand() * 1.1, o: 0.25 + rand() * 0.5 }));
 }
+
+/** Selector for an element with this data-focus-id (ids never contain quotes, but escape anyway). */
+export const focusSelector = (id: string) => `[data-focus-id="${id.replace(/["\\]/g, '\\$&')}"]`;

@@ -48,7 +48,15 @@ function edgeLine(a: Circle, b: Circle) {
   return { x1: a.x + (dx / len) * a.r, y1: a.y + (dy / len) * a.r, x2: b.x - (dx / len) * b.r, y2: b.y - (dy / len) * b.r };
 }
 
-const labelSize = (r: number, base: number) => `${Math.max(10, Math.min(16, r * base))}px`;
+/**
+ * Font size for a star label: proportional to the star, but small enough that the longest
+ * word fits on one line (so "sensations" never breaks mid-word on a phone).
+ */
+const labelSize = (r: number, base: number, label = '') => {
+  const longest = Math.max(1, ...label.split(/\s+/).map((w) => w.length));
+  const fitWord = (2 * r - 8) / (longest * 0.58);
+  return `${Math.max(8.5, Math.min(16, r * base, fitWord))}px`;
+};
 
 const pos = (c: Circle) => ({ left: c.x - c.r, top: c.y - c.r, width: c.r * 2, height: c.r * 2 });
 
@@ -129,7 +137,7 @@ export default function ConstellationCanvas(props: ConstellationCanvasProps) {
                 className="bw-star bw-star--episode bw-quicksand"
                 data-focus-id={id}
                 data-highlight={highlightedEpisodes.includes(episode.id)}
-                style={{ ...pos(s), '--i': i, '--hue': metaphorHue(episode.metaphor), fontSize: labelSize(s.r, 0.34) }}
+                style={{ ...pos(s), '--i': i, '--hue': metaphorHue(episode.metaphor), fontSize: labelSize(s.r, 0.34, episode.metaphor) }}
                 aria-label={`${episode.metaphor}, ${date} — open episode`}
                 onClick={() => onOpenEpisode(episode.id)}
               >
@@ -172,7 +180,7 @@ export default function ConstellationCanvas(props: ConstellationCanvasProps) {
           </button>
           <div
             className="bw-star bw-star--metaphor bw-quicksand"
-            style={{ ...pos(cluster.center), fontSize: labelSize(cluster.center.r, 0.36) }}
+            style={{ ...pos(cluster.center), fontSize: labelSize(cluster.center.r, 0.36, expanded.metaphor) }}
             aria-hidden="true"
           >
             <span className="bw-star__label">{expanded.metaphor}</span>
@@ -190,7 +198,7 @@ export default function ConstellationCanvas(props: ConstellationCanvasProps) {
                 data-focus-id={n.id}
                 aria-pressed={selected}
                 aria-label={nodeAriaLabel(def)}
-                style={{ ...pos(n), '--i': i + 1, fontSize: labelSize(n.r, 0.32) }}
+                style={{ ...pos(n), '--i': i + 1, fontSize: labelSize(n.r, 0.32, def.label) }}
                 onClick={(e) => onSelectNode(n.id, e.currentTarget)}
               >
                 {CATEGORIES[def.category].sparkle && <span className="bw-star__spark" aria-hidden="true">✦</span>}

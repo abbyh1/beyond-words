@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useEpisodeStore } from '../../maps/store';
-import { episodeNodeId, shortDate } from '../../maps/format';
+import { episodeNodeId, focusSelector, shortDate } from '../../maps/format';
 import type { Episode, RecordedKey, ReflectionTopic, Strategy } from '../../maps/model';
 import type { Journey, PastView } from '../../types';
 import ConstellationCanvas from './ConstellationCanvas';
@@ -81,7 +81,7 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
     if (!target) return;
     pendingFocus.current = null;
     if (target === '#heading') headingRef.current?.focus();
-    else document.querySelector<HTMLElement>(`[data-focus-id="${CSS.escape(target)}"]`)?.focus();
+    else document.querySelector<HTMLElement>(focusSelector(target))?.focus();
   });
 
   const openEpisode = useCallback((id: string) => {
@@ -105,7 +105,7 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
     const trigger = triggerRef.current;
     let fallback = selectionNodeId(selection);
     // A saved reflection may have no star (hidden or removed): return to its AI node instead.
-    if (selection?.kind === 'reflection' && fallback && !document.querySelector(`[data-focus-id="${CSS.escape(fallback)}"]`)) {
+    if (selection?.kind === 'reflection' && fallback && !document.querySelector(focusSelector(fallback))) {
       const r = expanded?.savedReflections.find((x) => x.id === selection.id);
       fallback = r ? `ai-${r.topic}` : null;
     }
@@ -137,10 +137,23 @@ export default function MapsPage({ pastJourneys, pastView, onSetList, onSetConst
   }, [pastView, selection, expanded, closePanel, collapse]);
 
   // On phones the panel is a bottom sheet: keep the canvas (and the selected star) in view above it.
+  // The sheet can cover the lower canvas, so scroll the selected star into the band between
+  // the sticky nav and the top of the sheet.
   useEffect(() => {
-    if (!selection || !window.matchMedia?.('(max-width: 759px)').matches) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.querySelector('.bw-sky')?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    if (!selection || !window.matchMedia?.('(max-width: 759px)').matches) return undefined;
+    const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const id = selectionNodeId(selection);
+    const frame = requestAnimationFrame(() => {
+      const star = id ? document.querySelector(focusSelector(id)) : null;
+      const sheet = document.querySelector('.bw-panel');
+      const nav = document.querySelector('.bw-nav');
+      if (!star || !sheet) { document.querySelector('.bw-sky')?.scrollIntoView({ block: 'start', behavior }); return; }
+      const top = nav?.getBoundingClientRect().bottom ?? 0;
+      const bottom = sheet.getBoundingClientRect().top;
+      const s = star.getBoundingClientRect();
+      window.scrollBy({ top: s.top + s.height / 2 - (top + bottom) / 2, behavior });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [selection]);
 
   // If the expanded episode disappears (e.g. deleted elsewhere), return to the overview.

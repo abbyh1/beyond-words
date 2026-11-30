@@ -17,13 +17,13 @@ function Section({ title, dot, defaultOpen, children }: { title: ReactNode; dot:
   const id = useId();
   return (
     <div className="bw-list-section">
-      <h4 className="bw-list-section__h">
+      <h3 className="bw-list-section__h">
         <button type="button" className="bw-disclosure" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
           <span className="bw-disclosure__chev" aria-hidden="true">›</span>
           {dot === 'ai' ? <span className="bw-list-spark" aria-hidden="true">✦</span> : <span className="bw-dot" data-cat={dot} aria-hidden="true" />}
           {title}
         </button>
-      </h4>
+      </h3>
       <div id={id} hidden={!open} className="bw-list-section__body">{children}</div>
     </div>
   );
@@ -44,9 +44,9 @@ export default function EpisodeListView({ episodes, aiEnabled, onOpenInConstella
             <div className="bw-episode-card__head">
               <span className="bw-episode-card__orb" style={{ '--hue': metaphorHue(e.metaphor) }} aria-hidden="true" />
               <div>
-                <h3 className="bw-episode-card__title bw-quicksand">
+                <h2 className="bw-episode-card__title bw-quicksand">
                   {e.metaphor} <span className="bw-episode-card__date">· {shortDate(e.createdAt)}</span>
-                </h3>
+                </h2>
                 <p className="bw-episode-card__sub">{e.title}</p>
               </div>
             </div>

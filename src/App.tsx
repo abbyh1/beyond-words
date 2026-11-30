@@ -226,7 +226,7 @@ export default function App() {
           hasDraft={!!draft}
         />
 
-        <div className="bw-container">
+        <main className="bw-container">
           {screen === 'home' && (
             <Home
               draft={draft}
@@ -313,7 +313,7 @@ export default function App() {
           {screen === 'insights' && (
             <Insights pastJourneys={pastJourneys} onBack={() => go('home')} onStartNew={startNewEpisode} />
           )}
-        </div>
+        </main>
 
         <Toast message={toast} />
       </div>

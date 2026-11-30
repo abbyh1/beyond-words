@@ -81,6 +81,7 @@
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 45%, var(--sky-from), var(--sky-to) 75%);
   isolation: isolate;
+  scroll-margin-top: 76px; /* clear the sticky nav */
 }
 .bw-maps__stage[data-panel="true"] .bw-sky { aspect-ratio: 1 / 1; }
 @media (max-width: 759px) {
@@ -118,7 +119,7 @@
   transition: transform .25s ease, box-shadow .25s ease;
   overflow: hidden;
 }
-.bw-star__label { display: block; overflow-wrap: anywhere; }
+.bw-star__label { display: block; overflow-wrap: normal; word-break: normal; }
 .bw-star__sub { display: block; font-size: 0.78em; font-weight: 500; opacity: 0.92; margin-top: 1px; }
 .bw-star__spark { display: block; font-size: 0.95em; line-height: 1; margin-bottom: 1px; }
 .bw-star:hover { transform: scale(1.05); }
@@ -439,3 +440,7 @@
 }
 .bw-research summary { cursor: pointer; font-weight: 600; color: var(--text-secondary); }
 .bw-research[open] { display: flex; flex-direction: column; gap: 8px; }
+
+/* The app's shared "(optional)" colour is below 4.5:1 on cards and lavender buttons. */
+.bw-maps .bw-field__label-optional { color: var(--maps-muted); }
+.bw-maps .bw-btn--ai .bw-field__label-optional { color: oklch(40% 0.06 295); }
