@@ -18,10 +18,22 @@ import type {
 
 const STEP_SCREEN = /^step[1-6]$/;
 
+function readStored<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch (error) {
+    console.warn('Could not load saved data', error);
+    return fallback;
+  }
+}
+
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [pastJourneys, setPastJourneys] = useState<Journey[]>([]);
+  const [draft, setDraft] = useState<Draft | null>(() => readStored<Draft | null>('bw_draft', null));
+  // Read storage in the initial state, not an effect: under StrictMode the effects run twice in
+  // dev, and the save effects below would otherwise write empty values before the load lands.
+  const [pastJourneys, setPastJourneys] = useState<Journey[]>(() => readStored<Journey[]>('bw_past', []));
   const [pastView, setPastView] = useState<PastView>('list');
   const [activeStep, setActiveStep] = useState(1);
   const [customDrafts, setCustomDrafts] = useState<CustomDrafts>({ metaphor: '', approach: '', place: '', person: '' });
@@ -33,22 +45,8 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [navOpen, setNavOpen] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
-  const loaded = useRef(false);
 
   useEffect(() => {
-    try {
-      const rawDraft = localStorage.getItem('bw_draft');
-      const rawPast = localStorage.getItem('bw_past');
-      if (rawDraft) setDraft(JSON.parse(rawDraft) as Draft);
-      if (rawPast) setPastJourneys(JSON.parse(rawPast) as Journey[]);
-    } catch (error) {
-      console.warn('Could not load saved draft', error);
-    }
-    loaded.current = true;
-  }, []);
-
-  useEffect(() => {
-    if (!loaded.current) return;
     try {
       draft ? localStorage.setItem('bw_draft', JSON.stringify(draft)) : localStorage.removeItem('bw_draft');
     } catch (error) {
@@ -57,7 +55,6 @@ export default function App() {
   }, [draft]);
 
   useEffect(() => {
-    if (!loaded.current) return;
     try {
       localStorage.setItem('bw_past', JSON.stringify(pastJourneys));
     } catch (error) {
@@ -229,7 +226,7 @@ export default function App() {
           hasDraft={!!draft}
         />
 
-        <div className="bw-container">
+        <main className="bw-container">
           {screen === 'home' && (
             <Home
               draft={draft}
@@ -316,7 +313,7 @@ export default function App() {
           {screen === 'insights' && (
             <Insights pastJourneys={pastJourneys} onBack={() => go('home')} onStartNew={startNewEpisode} />
           )}
-        </div>
+        </main>
 
         <Toast message={toast} />
       </div>

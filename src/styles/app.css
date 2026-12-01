@@ -86,7 +86,8 @@ a:hover { color: oklch(45% 0.09 230); }
 
 .bw-container {
   width: 100%;
-  max-width: 980px;
+  /* rem so the column grows with the text scale (980px at the base size). */
+  max-width: 61.25rem;
   margin: 0 auto;
   padding: 0 clamp(16px, 4vw, 32px);
   display: flex;
@@ -422,10 +423,10 @@ a:hover { color: oklch(45% 0.09 230); }
 .bw-grid {
   display: grid;
   gap: 14px;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
 }
-.bw-grid--approach { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.bw-grid--lens { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.bw-grid--approach { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 12px; }
+.bw-grid--lens { grid-template-columns: repeat(auto-fit, minmax(6.875rem, 1fr)); gap: 8px; }
 
 .bw-option {
   cursor: pointer;
@@ -441,11 +442,12 @@ a:hover { color: oklch(45% 0.09 230); }
   border-color: oklch(62% 0.11 var(--hue, 280));
 }
 
-.bw-option--card { padding: 14px; position: relative; height: 112px; overflow: hidden; }
+/* Grows with its text so the description is never cut off. */
+.bw-option--card { padding: 14px; position: relative; min-height: 7rem; }
 .bw-option--row { padding: 14px 16px; }
 .bw-option--compact {
   padding: 8px;
-  height: 64px;
+  min-height: 4rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -467,11 +469,17 @@ a:hover { color: oklch(45% 0.09 230); }
   font-size: 0.7812rem;
   color: var(--text-secondary);
   margin-top: 6px;
+  line-height: 1.45;
+  /* Hidden until hover or keyboard focus. It still takes up space, so the card doesn't jump. */
   opacity: 0;
   transition: opacity .18s ease;
 }
 .bw-option--card:hover .bw-option-desc,
 .bw-option--card:focus-visible .bw-option-desc { opacity: 1; }
+/* Touch screens can't hover, so show descriptions there. */
+@media (hover: none) {
+  .bw-option--card .bw-option-desc { opacity: 1; }
+}
 .bw-option--row .bw-option-desc { opacity: 1; margin-top: 3px; }
 
 /* ---------- Story nodes (shape progress indicators) ---------- */
@@ -770,27 +778,6 @@ a:hover { color: oklch(45% 0.09 230); }
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
-.bw-past-list { display: flex; flex-direction: column; gap: 10px; }
-.bw-past-card {
-  background: var(--surface);
-  border-radius: 18px;
-  padding: 15px 16px;
-  box-shadow: 0 3px 12px oklch(50% 0.02 280 / 0.05);
-}
-.bw-past-card__row { display: flex; justify-content: space-between; align-items: flex-start; }
-.bw-past-card__title { font-weight: 600; font-size: 0.9688rem; }
-.bw-past-card__subtitle { font-size: 0.7812rem; color: var(--text-muted); margin-top: 2px; }
-.bw-past-card__badge {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: oklch(90% 0.06 165);
-  color: oklch(30% 0.08 165);
-  white-space: nowrap;
-}
-.bw-past-card__nodes { display: flex; gap: 6px; margin-top: 10px; }
-
 .bw-empty-state {
   text-align: center;
   padding: 50px 20px;
@@ -798,51 +785,6 @@ a:hover { color: oklch(45% 0.09 230); }
   font-size: 0.9062rem;
 }
 .bw-empty-state--tall { padding: 60px 20px; }
-
-.bw-constellation {
-  position: relative;
-  height: 340px;
-  background: oklch(28% 0.03 280);
-  border-radius: 24px;
-  overflow: hidden;
-}
-.bw-constellation__center {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: oklch(72% 0.09 280);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-weight: 600;
-  font-size: 0.6875rem;
-  text-align: center;
-  box-shadow: 0 0 30px oklch(72% 0.09 280 / 0.6);
-  z-index: 2;
-}
-.bw-constellation__star {
-  position: absolute;
-  left: var(--x, 50%);
-  top: var(--y, 50%);
-  transform: translate(-50%, -50%);
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: oklch(60% 0.1 var(--star-hue, 200));
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.625rem;
-  text-align: center;
-  font-weight: 600;
-  box-shadow: 0 0 16px oklch(60% 0.1 var(--star-hue, 200) / 0.5);
-}
 
 /* ---------- Insights ---------- */
 .bw-insight-cards { display: flex; flex-direction: column; gap: 12px; }
