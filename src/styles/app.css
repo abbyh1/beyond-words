@@ -86,7 +86,8 @@ a:hover { color: oklch(45% 0.09 230); }
 
 .bw-container {
   width: 100%;
-  max-width: 980px;
+  /* rem so the column grows with the text scale (980px at the base size). */
+  max-width: 61.25rem;
   margin: 0 auto;
   padding: 0 clamp(16px, 4vw, 32px);
   display: flex;
@@ -422,10 +423,10 @@ a:hover { color: oklch(45% 0.09 230); }
 .bw-grid {
   display: grid;
   gap: 14px;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
 }
-.bw-grid--approach { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.bw-grid--lens { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.bw-grid--approach { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 12px; }
+.bw-grid--lens { grid-template-columns: repeat(auto-fit, minmax(6.875rem, 1fr)); gap: 8px; }
 
 .bw-option {
   cursor: pointer;
@@ -441,11 +442,12 @@ a:hover { color: oklch(45% 0.09 230); }
   border-color: oklch(62% 0.11 var(--hue, 280));
 }
 
-.bw-option--card { padding: 14px; position: relative; height: 112px; overflow: hidden; }
+/* Grows with its text so the description is never cut off. */
+.bw-option--card { padding: 14px; position: relative; min-height: 7rem; }
 .bw-option--row { padding: 14px 16px; }
 .bw-option--compact {
   padding: 8px;
-  height: 64px;
+  min-height: 4rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -467,12 +469,9 @@ a:hover { color: oklch(45% 0.09 230); }
   font-size: 0.7812rem;
   color: var(--text-secondary);
   margin-top: 6px;
-  opacity: 0;
-  transition: opacity .18s ease;
+  line-height: 1.45;
 }
-.bw-option--card:hover .bw-option-desc,
-.bw-option--card:focus-visible .bw-option-desc { opacity: 1; }
-.bw-option--row .bw-option-desc { opacity: 1; margin-top: 3px; }
+.bw-option--row .bw-option-desc { margin-top: 3px; }
 
 /* ---------- Story nodes (shape progress indicators) ---------- */
 .bw-story-row { display: flex; gap: 10px; justify-content: center; }
