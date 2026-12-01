@@ -470,8 +470,17 @@ a:hover { color: oklch(45% 0.09 230); }
   color: var(--text-secondary);
   margin-top: 6px;
   line-height: 1.45;
+  /* Hidden until hover or keyboard focus. It still takes up space, so the card doesn't jump. */
+  opacity: 0;
+  transition: opacity .18s ease;
 }
-.bw-option--row .bw-option-desc { margin-top: 3px; }
+.bw-option--card:hover .bw-option-desc,
+.bw-option--card:focus-visible .bw-option-desc { opacity: 1; }
+/* Touch screens can't hover, so show descriptions there. */
+@media (hover: none) {
+  .bw-option--card .bw-option-desc { opacity: 1; }
+}
+.bw-option--row .bw-option-desc { opacity: 1; margin-top: 3px; }
 
 /* ---------- Story nodes (shape progress indicators) ---------- */
 .bw-story-row { display: flex; gap: 10px; justify-content: center; }
